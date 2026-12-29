@@ -87,7 +87,7 @@ const Btn = memo(({ v = 'primary', sm, className = '', children, ...p }) => {
 const Input = memo(({ label, wClass = '', className = '', ...p }) => (
   <div className={wClass}>
     {label && <label className="block text-xs font-medium text-[var(--muted)] mb-1.5">{label}</label>}
-    <input className={`w-full rounded-xl border border-[var(--border)] bg-[var(--warm-white)] dark:bg-[#1a2420] text-[var(--ink)] placeholder:text-[var(--muted)] placeholder:opacity-60 px-3.5 py-2.5 text-sm focus-forest transition-colors ${className}`} {...p} />
+    <input aria-label={label} className={`w-full rounded-xl border border-[var(--border)] bg-[var(--warm-white)] dark:bg-[#1a2420] text-[var(--ink)] placeholder:text-[var(--muted)] placeholder:opacity-60 px-3.5 py-2.5 text-sm focus-forest transition-colors ${className}`} {...p} />
   </div>
 ))
 const Select = memo(({ label, wClass = '', children, ...p }) => (
@@ -349,25 +349,60 @@ function ChatWindow({ session, onUpdate }) {
 }
 
 // ── APPOINTMENTS PANEL ────────────────────────────────────────────────────────
-function AppointmentsPanel() {
+export function AppointmentsPanel({ service = API, demo = false }) {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [apts, setApts] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [sending, setSending] = useState(null)
   const [form, setForm] = useState({ title: '', doctor_name: '', clinic: '', location: '', scheduled_at: '', duration_mins: 30, notes: '', email: '', phone: '' })
   const U = (k, v) => setForm(f => ({ ...f, [k]: v }))
-  const load = () => API.getAppointments('demo_user').then(setApts).catch(() => {})
+  const load = async () => {
+    try {
+      setApts(await service.getAppointments('demo_user'))
+    } catch {
+      setError('Unable to load appointments. Check your connection and retry.')
+    }
+  }
   useEffect(() => { load() }, [])
 
   const save = async () => {
-    if (!form.title || !form.scheduled_at) return
-    await API.bookAppointment({ ...form, user_id: 'demo_user' })
-    setShowForm(false); setForm({ title: '', doctor_name: '', clinic: '', location: '', scheduled_at: '', duration_mins: 30, notes: '', email: '', phone: '' }); load()
+    if (busy) return
+    if (!form.title.trim() || !form.scheduled_at || !Number.isFinite(Date.parse(form.scheduled_at))) {
+      setError('Provide a title and a valid date and time.')
+      return
+    }
+    if (!Number.isInteger(form.duration_mins) || form.duration_mins < 5 || form.duration_mins > 240) {
+      setError('Duration must be between 5 and 240 minutes.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await service.bookAppointment({ ...form, title: form.title.trim(), user_id: 'demo_user' })
+      setShowForm(false)
+      setForm({ title: '', doctor_name: '', clinic: '', location: '', scheduled_at: '', duration_mins: 30, notes: '', email: '', phone: '' })
+      await load()
+    } catch {
+      setError('Could not save the appointment. Try again.')
+    } finally {
+      setBusy(false)
+    }
   }
-  const cancel = async id => { if (confirm('Cancel this appointment?')) { await API.cancelAppt(id); load() } }
+  const cancel = async id => {
+    if (!confirm('Cancel this appointment?')) return
+    setError('')
+    try {
+      await service.cancelAppt(id)
+      await load()
+    } catch {
+      setError('Could not cancel the appointment. Try again.')
+    }
+  }
   const remind = async (id, channels) => {
     setSending(`${id}-${channels.join('')}`)
     try {
-      const r = await API.sendReminder(id, channels)
+      const r = await service.sendReminder(id, channels)
       const msgs = Object.entries(r.results || {}).map(([ch, res]) => `${ch}: ${res.success ? '✅ Sent' + (res.simulated ? ' (simulated)' : '') : '❌ ' + res.message}`)
       alert(msgs.join('\n') || '✅ Done')
     } catch (e) { alert('Error: ' + e.message) } finally { setSending(null) }
@@ -381,18 +416,19 @@ function AppointmentsPanel() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h2 className="font-display font-bold text-2xl text-[var(--ink)]">📅 Appointments</h2>
-          <p className="text-sm text-[var(--muted)] mt-0.5">Schedule, manage, and send reminders via email or WhatsApp</p>
+          <p className="text-sm text-[var(--muted)] mt-0.5">{demo ? 'Add or cancel practice entries in this tab.' : 'Schedule, manage, and send reminders via email or WhatsApp'}</p>
         </div>
-        <Btn onClick={() => setShowForm(true)}>+ Book Appointment</Btn>
+        <Btn onClick={() => setShowForm(true)}>{demo ? '+ Add example' : '+ Book Appointment'}</Btn>
       </div>
 
+      {!showForm && error && <p role="alert" className="text-red-700">{error}</p>}
       {/* Empty */}
       {apts.length === 0 && !showForm && (
         <Card className="p-12 text-center">
           <p className="text-4xl mb-3">📅</p>
           <p className="font-semibold text-[var(--ink)]">No appointments yet</p>
-          <p className="text-sm text-[var(--muted)] mt-1">Book your first doctor appointment to get started</p>
-          <Btn className="mt-4" onClick={() => setShowForm(true)}>Book Now</Btn>
+          <p className="text-sm text-[var(--muted)] mt-1">Add an appointment to get started</p>
+          <Btn className="mt-4" onClick={() => setShowForm(true)}>Add an entry</Btn>
         </Card>
       )}
 
@@ -402,9 +438,9 @@ function AppointmentsPanel() {
           <Card key={apt.id} className="p-5 anim-up">
             <div className="flex gap-4 flex-wrap">
               {/* Left: info */}
-              <div className="flex items-start gap-3 flex-1 min-w-0">
+              <div className="flex items-start gap-3 flex-1 min-w-0 break-words min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-[var(--mint)] dark:bg-[#1e3028] flex items-center justify-center text-2xl flex-shrink-0">📅</div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 [overflow-wrap:anywhere]">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-display font-bold text-[var(--ink)]">{apt.title}</p>
                     <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium border ${STATUS[apt.status] || STATUS.upcoming}`}>{apt.status}</span>
@@ -456,30 +492,32 @@ function AppointmentsPanel() {
         <div className="fixed inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={e => e.target === e.currentTarget && setShowForm(false)}>
           <Card className="w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto anim-up">
             <div className="flex items-center justify-between">
-              <h3 className="font-display font-bold text-xl text-[var(--ink)]">Book Appointment</h3>
-              <button onClick={() => setShowForm(false)} className="w-8 h-8 rounded-full hover:bg-[var(--border)] flex items-center justify-center text-[var(--muted)] text-lg">×</button>
+              <h3 className="font-display font-bold text-xl text-[var(--ink)]">{demo ? 'Practice entry' : 'Book Appointment'}</h3>
+              <button onClick={() => { setError(""); setShowForm(false) }} className="w-8 h-8 rounded-full hover:bg-[var(--border)] flex items-center justify-center text-[var(--muted)] text-lg">×</button>
             </div>
             <Input label="Appointment title *" value={form.title} onChange={e => U('title', e.target.value)} placeholder="e.g. Cardiology Checkup" />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input label="Doctor name" value={form.doctor_name} onChange={e => U('doctor_name', e.target.value)} placeholder="Dr. Smith" />
               <Input label="Clinic / Hospital" value={form.clinic} onChange={e => U('clinic', e.target.value)} placeholder="City Hospital" />
             </div>
             <Input label="Location / Address" value={form.location} onChange={e => U('location', e.target.value)} placeholder="123 Main St" />
-            <div className="grid grid-cols-2 gap-3">
-              <Input label="Date & Time *" type="datetime-local" value={form.scheduled_at} onChange={e => U('scheduled_at', e.target.value)} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input label="Date & Time *" className="min-w-0" type="datetime-local" value={form.scheduled_at} onChange={e => U('scheduled_at', e.target.value)} />
               <Input label="Duration (mins)" type="number" value={form.duration_mins} onChange={e => U('duration_mins', +e.target.value)} min={5} max={240} />
             </div>
             <Input label="Notes / Instructions" value={form.notes} onChange={e => U('notes', e.target.value)} placeholder="Bring insurance, fasting required..." />
-            <div className="pt-1 border-t border-[var(--border)]">
+            {!demo && <div className="pt-1 border-t border-[var(--border)]">
               <p className="text-xs font-semibold text-[var(--muted)] uppercase tracking-widest mb-3">Notification contacts (for reminders)</p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input label="Email address" type="email" value={form.email} onChange={e => U('email', e.target.value)} placeholder="you@example.com" />
                 <Input label="WhatsApp phone" value={form.phone} onChange={e => U('phone', e.target.value)} placeholder="+1234567890" />
               </div>
-            </div>
+            </div>}
+            {demo && <p className="text-sm">Use fictional details. Nothing is booked or sent.</p>}
+            {error && <p role="alert" className="text-red-700">{error}</p>}
             <div className="flex gap-2.5 pt-1">
-              <Btn onClick={save} className="flex-1">Book Appointment</Btn>
-              <Btn v="outline" onClick={() => setShowForm(false)}>Cancel</Btn>
+              <Btn onClick={save} disabled={busy} className="flex-1">{busy ? 'Saving…' : demo ? 'Save example' : 'Book Appointment'}</Btn>
+              <Btn v="outline" onClick={() => { setError(""); setShowForm(false) }}>Cancel</Btn>
             </div>
           </Card>
         </div>

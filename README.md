@@ -1,5 +1,8 @@
 # MediAgent
 
+**[Live Demo](https://ishank2301.github.io/MediAgent/)** · The appointment planner uses fictional in-memory records. It cannot send reminders, book real visits or run medical inference. In `frontend/`, run `npm ci` and `npm run build:demo`, then serve `dist-demo/`. No environment variables are required for the demo.
+
+
 Run the FastAPI backend from the repository root after `python -m pip install -r requirements.txt`. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` on the server for model calls. Start with `python -m uvicorn backend.main:app --host 127.0.0.1`. In `frontend/`, run `npm ci` and `npm run dev` or `npm run build`. Keep local testing to fictional data. The frontend alone cannot provide the backend services.
 
 
