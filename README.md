@@ -1,5 +1,8 @@
 # MediAgent
 
+Run the FastAPI backend from the repository root after `python -m pip install -r requirements.txt`. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` on the server for model calls. Start with `python -m uvicorn backend.main:app --host 127.0.0.1`. In `frontend/`, run `npm ci` and `npm run dev` or `npm run build`. Keep local testing to fictional data. The frontend alone cannot provide the backend services.
+
+
 Full-stack AI medical assistant with persistent chat, symptom triage, drug interaction checks, appointment reminders, medication adherence tracking, PDF export, and file analysis.
 
 <<<<<<< HEAD

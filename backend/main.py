@@ -112,12 +112,11 @@ app.include_router(search_router, prefix="/api", tags=["Search"])
 
 @app.exception_handler(Exception)
 async def global_error_handler(request: Request, exc: Exception):
-    log.exception("Unhandled error on %s %s", request.method, request.url)
+    log.exception("Unhandled error on %s %s", request.method, request.url.path)
     return JSONResponse(
         status_code=500,
         content={
             "detail": "An unexpected error occurred. Please try again.",
-            "type": type(exc).__name__,
         },
     )
 
