@@ -5,10 +5,7 @@ Run the FastAPI backend from the repository root after `python -m pip install -r
 
 Full-stack AI medical assistant with persistent chat, symptom triage, drug interaction checks, appointment reminders, medication adherence tracking, PDF export, and file analysis.
 
-<<<<<<< HEAD
 > Disclaimer: MediAgent is for informational and educational use only. It does not provide medical advice, diagnosis, or treatment. Always consult a qualified healthcare professional.
-=======
->>>>>>> 82b3e2ae31d851bacf2297cc50268510f869a118
 
 ## Project Structure
 
@@ -24,12 +21,14 @@ MediAgent/
   frontend/                 React + Vite + Tailwind app
     src/App.jsx             Main UI
     src/api/client.js       Axios API client
-  mediagent.db              Local SQLite database
+  mediagent.db              Generated locally on first run and ignored by Git
   requirements.txt          Python dependencies
   .env.example              Environment variable template
 ```
 
 ## Local Setup
+
+If upgrading an existing checkout, make a private backup of the local SQLite file before pulling updates. Never commit the database, credentials or exported records.
 
 ```bash
 pip install -r requirements.txt
@@ -59,9 +58,9 @@ npm run dev
 
 Open `http://localhost:5173`.
 
-## Free Deployment
+## Hosting the full application
 
-Recommended free split:
+Keep the API private until access control and separate per-user storage are configured. Use a persistent volume and restrict the allowed frontend origins.
 
 1. Deploy `frontend/` to Vercel or Netlify.
    - Build command: `npm run build`
