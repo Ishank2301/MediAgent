@@ -122,7 +122,7 @@ def _generate_content(payload: dict) -> str:
     try:
         response = requests.post(
             url,
-            params={"key": GEMINI_API_KEY},
+            headers={"x-goog-api-key": GEMINI_API_KEY},
             json=payload,
             timeout=TIMEOUT,
         )
@@ -136,8 +136,8 @@ def _generate_content(payload: dict) -> str:
         log.warning("Gemini HTTP error: %s", details)
         return f"Gemini API error: {details}"
     except Exception as e:
-        log.exception("Gemini request failed")
-        return f"Gemini request failed: {str(e)}"
+        log.warning("Gemini request failed")
+        return "Gemini request failed. Please retry."
 
 
 def _build_contents(messages: list[dict]) -> list[dict]:

@@ -1,5 +1,11 @@
 # MediAgent
 
+**[Live demo](https://medi-agent-95fg.vercel.app/) · [API health](https://ishank-mediagent-api.vercel.app/health)**
+
+The hosted React client uses a separate FastAPI service and a fresh Neon PostgreSQL database. An owner key is required. Use fictional data only. The serverless deployment does not run scheduled reminders. AI calls require a server-side Gemini key.
+
+For a separate hosted API, run `python prepare_api.py ../new-clean-release` with an unused destination. Deploy that directory as FastAPI with `DATABASE_URL`, `MEDIAGENT_OWNER_KEY` and `FRONTEND_ORIGINS` set on the server. Build the client with `VITE_API_BASE_URL` set to the API origin plus `/api`.
+
 ## Private single-owner deployment
 
 To serve the built client and API together, run `npm ci` and `npm run build` in `frontend/` without a custom API URL, then set `SERVE_CLIENT=1` for the Python process. Check authentication, CORS and storage across two separate processes with `python test_owner.py`.

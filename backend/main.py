@@ -40,8 +40,9 @@ async def lifespan(app: FastAPI):
     try:
         from backend.scheduler import start_scheduler
 
-        scheduler = start_scheduler()
-        log.info("Scheduler started")
+        if not os.getenv("VERCEL"):
+            scheduler = start_scheduler()
+            log.info("Scheduler started")
     except Exception as e:
         log.warning("Scheduler not started: %s", e)
 
