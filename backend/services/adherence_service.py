@@ -4,11 +4,11 @@ Tracks medications, schedules, doses taken, and adherence stats.
 """
 import uuid
 from datetime import datetime, date, timedelta
-from sqlalchemy import Column, String, Text, DateTime, Integer, Boolean, Date, create_engine, Float
+from sqlalchemy import Column, String, Text, DateTime, Integer, Boolean, Date, Float
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = "sqlite:///./mediagent.db"
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+from backend.storage import engine
+
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
 
@@ -16,7 +16,7 @@ Base = declarative_base()
 class Medication(Base):
     __tablename__ = "medications"
     id          = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id     = Column(String, index=True, default="demo_user")
+    user_id     = Column(String, index=True, default="owner")
     name        = Column(String, nullable=False)
     dosage      = Column(String)           # e.g. "500mg"
     frequency   = Column(String)           # e.g. "twice_daily", "once_daily", "three_times_daily"

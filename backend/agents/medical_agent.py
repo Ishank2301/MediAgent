@@ -8,7 +8,7 @@ from backend.triage.rules import assess_triage
 from backend.services.interaction_service import check_polypharmacy
 from backend.services.memory_service import save_memory
 
-USER_ID = "demo_user"  # Will be replaced with real auth later
+USER_ID = "owner"
 
 
 def handle_symptom(

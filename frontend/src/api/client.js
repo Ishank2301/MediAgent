@@ -5,6 +5,24 @@ const api = axios.create({
   timeout: 45000,
 })
 
+let accessKey = ''
+export const signOut = () => { accessKey = '' }
+export const signIn = async value => {
+  const url = new URL(api.defaults.baseURL, window.location.href)
+  if (url.protocol !== 'https:' && !['127.0.0.1', 'localhost'].includes(url.hostname)) {
+    throw Error('Use an HTTPS API address')
+  }
+  const r = await api.get('/contacts', { headers: { Authorization: 'Bearer ' + value } })
+  if (typeof r.data?.email !== 'string') throw Error('Check VITE_API_BASE_URL and redeploy the frontend')
+  accessKey = value
+}
+api.interceptors.request.use(config => {
+  if (accessKey) config.headers.Authorization = 'Bearer ' + accessKey
+  return config
+})
+export const contacts = () => api.get('/contacts').then(r => r.data)
+export const saveContacts = data => api.put('/contacts', data).then(r => r.data)
+
 // Global error interceptor - normalise all errors
 api.interceptors.response.use(
   r => r,

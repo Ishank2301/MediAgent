@@ -1,10 +1,16 @@
 # MediAgent
 
-**[Live Demo](https://ishank2301.github.io/MediAgent/)** · The appointment planner uses fictional in-memory records. It cannot send reminders, book real visits or run medical inference. In `frontend/`, run `npm ci` and `npm run build:demo`, then serve `dist-demo/`. No environment variables are required for the demo.
+## Private single-owner deployment
 
+To serve the built client and API together, run `npm ci` and `npm run build` in `frontend/` without a custom API URL, then set `SERVE_CLIENT=1` for the Python process. Check authentication, CORS and storage across two separate processes with `python test_owner.py`.
 
-Run the FastAPI backend from the repository root after `python -m pip install -r requirements.txt`. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` on the server for model calls. Start with `python -m uvicorn backend.main:app --host 127.0.0.1`. In `frontend/`, run `npm ci` and `npm run dev` or `npm run build`. Keep local testing to fictional data. The frontend alone cannot provide the backend services.
+Run a dedicated instance and database per owner. Do not use a shared owner key for multiple people. The [legacy preview](https://ishank2301.github.io/MediAgent/) is disconnected and does not represent this server build.
 
+Use Python 3.11, install `python -m pip install -r requirements.txt` and copy `.env.example` to `.env`. Generate a unique key with `python -c "import secrets; print(secrets.token_urlsafe(48))"` in your own terminal. Store it only in the server secret manager as `MEDIAGENT_OWNER_KEY`. Never put this key in a client bundle. Supply it at unlock over HTTPS. Reloading or locking clears it.
+
+Set `DATABASE_URL` to an empty private PostgreSQL database with TLS or a SQLite file on a mounted persistent volume. Tables initialize on first start. Do not attach the historical database. Set `FRONTEND_ORIGINS` to the exact comma-separated HTTPS client origins. Set `GEMINI_API_KEY` server-side for AI calls. Run one worker with `python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --no-access-log`. Configure HTTPS, access restrictions and rate limits at the edge. `GET /health` checks the owner configuration and database independently of Gemini.
+
+In `frontend/`, run `npm ci` and `npm run build`. Set the build variable `VITE_API_BASE_URL` to the HTTPS server URL ending in `/api`. For development, `npm run dev` proxies to port 8000. Use distinct keys and databases for production, preview and development. Use fictional records only. SMTP and Twilio are optional.
 
 Full-stack AI medical assistant with persistent chat, symptom triage, drug interaction checks, appointment reminders, medication adherence tracking, PDF export, and file analysis.
 

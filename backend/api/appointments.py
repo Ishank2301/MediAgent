@@ -1,6 +1,7 @@
 """Appointment planner API routes."""
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from datetime import datetime
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 from backend.services.appointment_service import (
     create_appointment, get_appointments, get_appointment,
@@ -12,26 +13,42 @@ from backend.services.whatsapp_service import send_appointment_whatsapp
 router = APIRouter()
 
 
-class AppointmentCreate(BaseModel):
-    user_id: str = "demo_user"
+class AppointmentFields(BaseModel):
+    @field_validator("scheduled_at", check_fields=False)
+    @classmethod
+    def valid_timestamp(cls, value):
+        if value is not None:
+            datetime.fromisoformat(value)
+        return value
+
+    @field_validator("title", check_fields=False)
+    @classmethod
+    def valid_title(cls, value):
+        if value is not None and not value.strip():
+            raise ValueError("Title cannot be empty")
+        return value.strip() if value else value
+
+
+class AppointmentCreate(AppointmentFields):
+    user_id: str = "owner"
     title: str
     doctor_name: str = ""
     clinic: str = ""
     location: str = ""
     scheduled_at: str           # ISO format: "2024-03-15T09:00:00"
-    duration_mins: int = 30
+    duration_mins: int = Field(default=30, ge=5, le=240)
     notes: str = ""
     email: str = ""
     phone: str = ""
 
 
-class AppointmentUpdate(BaseModel):
+class AppointmentUpdate(AppointmentFields):
     title: Optional[str] = None
     doctor_name: Optional[str] = None
     clinic: Optional[str] = None
     location: Optional[str] = None
     scheduled_at: Optional[str] = None
-    duration_mins: Optional[int] = None
+    duration_mins: Optional[int] = Field(default=None, ge=5, le=240)
     notes: Optional[str] = None
     status: Optional[str] = None
     email: Optional[str] = None
@@ -43,7 +60,7 @@ class SendReminderRequest(BaseModel):
 
 
 @router.get("/appointments")
-def list_appointments(user_id: str = "demo_user", upcoming_only: bool = False):
+def list_appointments(user_id: str = "owner", upcoming_only: bool = False):
     return get_appointments(user_id, upcoming_only)
 
 

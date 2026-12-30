@@ -2,12 +2,12 @@
 Memory Service — SQLite-based conversation history.
 From project1, enhanced with query filtering and pagination.
 """
-from sqlalchemy import Column, Integer, String, Text, DateTime, create_engine, desc
+from sqlalchemy import Column, Integer, String, Text, DateTime, desc
 from sqlalchemy.orm import declarative_base, sessionmaker
 from datetime import datetime
 
-DATABASE_URL = "sqlite:///./mediagent.db"
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+from backend.storage import engine
+
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
 

@@ -61,7 +61,7 @@ def start_scheduler(app=None):
             if not email and not phone:
                 return  # Nothing configured
 
-            schedule = get_todays_schedule("demo_user")
+            schedule = get_todays_schedule("owner")
             pending = [s for s in schedule if not s.get("taken")]
             if not pending:
                 return
@@ -87,12 +87,12 @@ def start_scheduler(app=None):
             if not email and not phone:
                 return
 
-            stats = get_adherence_stats("demo_user", days=7)
+            stats = get_adherence_stats("owner", days=7)
             pdf_bytes = None
             try:
-                meds = get_medications("demo_user", active_only=False)
-                logs = get_dose_logs("demo_user", 7)
-                pdf_bytes = generate_adherence_report("demo_user", stats, meds, logs)
+                meds = get_medications("owner", active_only=False)
+                logs = get_dose_logs("owner", 7)
+                pdf_bytes = generate_adherence_report("owner", stats, meds, logs)
             except Exception:
                 pass
 

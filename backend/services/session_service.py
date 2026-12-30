@@ -12,7 +12,6 @@ from sqlalchemy import (
     Text,
     DateTime,
     Integer,
-    create_engine,
     ForeignKey,
     desc,
 )
@@ -20,9 +19,7 @@ from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
 # ── Database Setup ──────────────────────────────────────────────
 
-DATABASE_URL = "sqlite:///./mediagent.db"
-
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+from backend.storage import engine
 
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
@@ -35,7 +32,7 @@ class ChatSession(Base):
     __tablename__ = "chat_sessions"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id = Column(String, index=True, default="demo_user")
+    user_id = Column(String, index=True, default="owner")
     title = Column(String, default="New Chat")
     mode = Column(
         String, default="general"
@@ -71,7 +68,7 @@ Base.metadata.create_all(bind=engine)
 
 
 def create_session(
-    user_id: str = "demo_user", mode: str = "general", title: str = "New Chat"
+    user_id: str = "owner", mode: str = "general", title: str = "New Chat"
 ) -> dict:
     db = SessionLocal()
     try:
@@ -84,7 +81,7 @@ def create_session(
         db.close()
 
 
-def get_sessions(user_id: str = "demo_user") -> list:
+def get_sessions(user_id: str = "owner") -> list:
     db = SessionLocal()
     try:
         sessions = (

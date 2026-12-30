@@ -5,11 +5,14 @@ import os
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
+from pydantic import BaseModel, Field
+import secrets
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 load_dotenv()
+from backend.storage import check_storage, contact_info
 
 logging.basicConfig(
     level=logging.INFO,
@@ -90,6 +93,45 @@ frontend_origins = [
     if origin.strip()
 ]
 
+def configured_key():
+    key = os.environ.get("MEDIAGENT_OWNER_KEY", "").strip()
+    return key if len(key) >= 40 and key.isascii() else None
+
+
+@app.middleware("http")
+async def authorize(request, call_next):
+    # Secure every current and future route except the health probe.
+    if request.url.path != "/health" and not (os.getenv("SERVE_CLIENT") == "1" and (request.url.path == "/" or request.url.path.startswith("/assets/"))):
+        key = configured_key()
+        if not key:
+            return JSONResponse({"detail": "Owner access is not configured"}, status_code=503)
+        supplied = request.headers.get("authorization", "")
+        if not secrets.compare_digest(supplied.encode(), ("Bearer " + key).encode()):
+            return JSONResponse({"detail": "Owner key required"}, status_code=401)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+class ContactForm(BaseModel):
+    email: str = Field(max_length=254)
+    phone: str = Field(max_length=32)
+
+
+@app.get("/api/contacts")
+def load_contacts():
+    return contact_info()
+
+
+@app.put("/api/contacts")
+def save_contacts(form: ContactForm):
+    return contact_info(form)
+
+
+if "*" in frontend_origins:
+    raise RuntimeError("FRONTEND_ORIGINS requires explicit frontend origins")
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=frontend_origins,
@@ -121,7 +163,7 @@ async def global_error_handler(request: Request, exc: Exception):
     )
 
 
-@app.get("/", tags=["System"])
+@app.get("/api/status", tags=["System"])
 def root():
     from backend.services.llm_service import get_provider_info
 
@@ -136,4 +178,19 @@ def root():
 
 @app.get("/health", tags=["System"])
 def health():
-    return {"status": "OK", "version": "5.0.0"}
+    if not configured_key():
+        raise HTTPException(503, "Owner access is not configured")
+    try:
+        check_storage()
+    except Exception:
+        raise HTTPException(503, "Storage unavailable") from None
+    return {"status": "OK", "database": "connected", "gemini_configured": bool(os.getenv("GEMINI_API_KEY", "").strip())}
+
+
+# Mount after API routes so the same deployment can serve the Vite bundle.
+if os.environ.get("SERVE_CLIENT") == "1":
+    from pathlib import Path
+    from fastapi.staticfiles import StaticFiles
+
+    client = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    app.mount("/", StaticFiles(directory=client, html=True), name="client")

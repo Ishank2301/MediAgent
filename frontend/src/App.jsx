@@ -349,7 +349,7 @@ function ChatWindow({ session, onUpdate }) {
 }
 
 // ── APPOINTMENTS PANEL ────────────────────────────────────────────────────────
-export function AppointmentsPanel({ service = API, demo = false }) {
+function AppointmentsPanel() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [apts, setApts] = useState([])
@@ -359,7 +359,7 @@ export function AppointmentsPanel({ service = API, demo = false }) {
   const U = (k, v) => setForm(f => ({ ...f, [k]: v }))
   const load = async () => {
     try {
-      setApts(await service.getAppointments('demo_user'))
+      setApts(await API.getAppointments('owner'))
     } catch {
       setError('Unable to load appointments. Check your connection and retry.')
     }
@@ -379,7 +379,7 @@ export function AppointmentsPanel({ service = API, demo = false }) {
     setBusy(true)
     setError('')
     try {
-      await service.bookAppointment({ ...form, title: form.title.trim(), user_id: 'demo_user' })
+      await API.bookAppointment({ ...form, title: form.title.trim(), user_id: 'owner' })
       setShowForm(false)
       setForm({ title: '', doctor_name: '', clinic: '', location: '', scheduled_at: '', duration_mins: 30, notes: '', email: '', phone: '' })
       await load()
@@ -393,7 +393,7 @@ export function AppointmentsPanel({ service = API, demo = false }) {
     if (!confirm('Cancel this appointment?')) return
     setError('')
     try {
-      await service.cancelAppt(id)
+      await API.cancelAppt(id)
       await load()
     } catch {
       setError('Could not cancel the appointment. Try again.')
@@ -402,7 +402,7 @@ export function AppointmentsPanel({ service = API, demo = false }) {
   const remind = async (id, channels) => {
     setSending(`${id}-${channels.join('')}`)
     try {
-      const r = await service.sendReminder(id, channels)
+      const r = await API.sendReminder(id, channels)
       const msgs = Object.entries(r.results || {}).map(([ch, res]) => `${ch}: ${res.success ? '✅ Sent' + (res.simulated ? ' (simulated)' : '') : '❌ ' + res.message}`)
       alert(msgs.join('\n') || '✅ Done')
     } catch (e) { alert('Error: ' + e.message) } finally { setSending(null) }
@@ -416,9 +416,9 @@ export function AppointmentsPanel({ service = API, demo = false }) {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h2 className="font-display font-bold text-2xl text-[var(--ink)]">📅 Appointments</h2>
-          <p className="text-sm text-[var(--muted)] mt-0.5">{demo ? 'Add or cancel practice entries in this tab.' : 'Schedule, manage, and send reminders via email or WhatsApp'}</p>
+          <p className="text-sm text-[var(--muted)] mt-0.5">{'Schedule, manage, and send reminders via email or WhatsApp'}</p>
         </div>
-        <Btn onClick={() => setShowForm(true)}>{demo ? '+ Add example' : '+ Book Appointment'}</Btn>
+        <Btn onClick={() => setShowForm(true)}>{'+ Book Appointment'}</Btn>
       </div>
 
       {!showForm && error && <p role="alert" className="text-red-700">{error}</p>}
@@ -492,7 +492,7 @@ export function AppointmentsPanel({ service = API, demo = false }) {
         <div className="fixed inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={e => e.target === e.currentTarget && setShowForm(false)}>
           <Card className="w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto anim-up">
             <div className="flex items-center justify-between">
-              <h3 className="font-display font-bold text-xl text-[var(--ink)]">{demo ? 'Practice entry' : 'Book Appointment'}</h3>
+              <h3 className="font-display font-bold text-xl text-[var(--ink)]">{'Book Appointment'}</h3>
               <button onClick={() => { setError(""); setShowForm(false) }} className="w-8 h-8 rounded-full hover:bg-[var(--border)] flex items-center justify-center text-[var(--muted)] text-lg">×</button>
             </div>
             <Input label="Appointment title *" value={form.title} onChange={e => U('title', e.target.value)} placeholder="e.g. Cardiology Checkup" />
@@ -506,17 +506,16 @@ export function AppointmentsPanel({ service = API, demo = false }) {
               <Input label="Duration (mins)" type="number" value={form.duration_mins} onChange={e => U('duration_mins', +e.target.value)} min={5} max={240} />
             </div>
             <Input label="Notes / Instructions" value={form.notes} onChange={e => U('notes', e.target.value)} placeholder="Bring insurance, fasting required..." />
-            {!demo && <div className="pt-1 border-t border-[var(--border)]">
+            <div className="pt-1 border-t border-[var(--border)]">
               <p className="text-xs font-semibold text-[var(--muted)] uppercase tracking-widest mb-3">Notification contacts (for reminders)</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input label="Email address" type="email" value={form.email} onChange={e => U('email', e.target.value)} placeholder="you@example.com" />
                 <Input label="WhatsApp phone" value={form.phone} onChange={e => U('phone', e.target.value)} placeholder="+1234567890" />
               </div>
-            </div>}
-            {demo && <p className="text-sm">Use fictional details. Nothing is booked or sent.</p>}
+            </div>
             {error && <p role="alert" className="text-red-700">{error}</p>}
             <div className="flex gap-2.5 pt-1">
-              <Btn onClick={save} disabled={busy} className="flex-1">{busy ? 'Saving…' : demo ? 'Save example' : 'Book Appointment'}</Btn>
+              <Btn onClick={save} disabled={busy} className="flex-1">{busy ? 'Saving…' : 'Book Appointment'}</Btn>
               <Btn v="outline" onClick={() => { setError(""); setShowForm(false) }}>Cancel</Btn>
             </div>
           </Card>
@@ -553,14 +552,27 @@ const NotifSection = memo(({ title, children }) => (
 ))
 
 function NotificationsPanel() {
-  const [email, setEmail] = useState(() => localStorage.getItem('ma-email') || '')
-  const [phone, setPhone] = useState(() => localStorage.getItem('ma-phone') || '')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState('')
   const [result, setResult] = useState(null)
 
   const handleEmailChange = useCallback(e => setEmail(e.target.value), [])
   const handlePhoneChange = useCallback(e => setPhone(e.target.value), [])
-  const saveContacts = useCallback(() => { localStorage.setItem('ma-email', email); localStorage.setItem('ma-phone', phone); alert('✅ Contacts saved!') }, [email, phone])
+  const [contactStatus, setContactStatus] = useState('Loading…')
+  useEffect(() => {
+    let active = true
+    API.contacts().then(data => {
+      if (!active) return
+      setEmail(data.email); setPhone(data.phone); setContactStatus('')
+    }).catch(() => { if (active) setContactStatus('Unable to load contacts. Reopen this panel.') })
+    return () => { active = false }
+  }, [])
+  const saveContacts = async () => {
+    setContactStatus('Saving…')
+    try { await API.saveContacts({email,phone}); setContactStatus('Contacts saved.') }
+    catch { setContactStatus('Unable to save contacts.') }
+  }
 
   const run = useCallback(async (fn, key) => {
     setLoading(key); setResult(null)
@@ -571,10 +583,10 @@ function NotificationsPanel() {
 
   const testEmail    = useCallback(() => { if (!email) return alert('Enter email first'); run(() => API.testNotif({ channel: 'email', to: email }), 'test-email') }, [email, run])
   const testWA       = useCallback(() => { if (!phone) return alert('Enter phone first'); run(() => API.testNotif({ channel: 'whatsapp', to: phone }), 'test-wa') }, [phone, run])
-  const medEmail     = useCallback(() => { if (!email) return alert('Enter email first'); run(() => API.sendMedReminder({ user_id: 'demo_user', channels: ['email'], email }), 'med-email') }, [email, run])
-  const medWA        = useCallback(() => { if (!phone) return alert('Enter phone first'); run(() => API.sendMedReminder({ user_id: 'demo_user', channels: ['whatsapp'], phone }), 'med-wa') }, [phone, run])
-  const reportEmail  = useCallback(() => { if (!email) return alert('Enter email first'); run(() => API.sendAdherenceRpt({ user_id: 'demo_user', channels: ['email'], email, days: 7, include_pdf: true }), 'rpt-email') }, [email, run])
-  const reportWA     = useCallback(() => { if (!phone) return alert('Enter phone first'); run(() => API.sendAdherenceRpt({ user_id: 'demo_user', channels: ['whatsapp'], phone, days: 7 }), 'rpt-wa') }, [phone, run])
+  const medEmail     = useCallback(() => { if (!email) return alert('Enter email first'); run(() => API.sendMedReminder({ user_id: 'owner', channels: ['email'], email }), 'med-email') }, [email, run])
+  const medWA        = useCallback(() => { if (!phone) return alert('Enter phone first'); run(() => API.sendMedReminder({ user_id: 'owner', channels: ['whatsapp'], phone }), 'med-wa') }, [phone, run])
+  const reportEmail  = useCallback(() => { if (!email) return alert('Enter email first'); run(() => API.sendAdherenceRpt({ user_id: 'owner', channels: ['email'], email, days: 7, include_pdf: true }), 'rpt-email') }, [email, run])
+  const reportWA     = useCallback(() => { if (!phone) return alert('Enter phone first'); run(() => API.sendAdherenceRpt({ user_id: 'owner', channels: ['whatsapp'], phone, days: 7 }), 'rpt-wa') }, [phone, run])
 
   return (
     <div className="p-6 max-w-2xl space-y-5">
@@ -589,7 +601,8 @@ function NotificationsPanel() {
           <Input label="Email address" type="email" value={email} onChange={handleEmailChange} placeholder="you@example.com" />
           <Input label="WhatsApp phone number" value={phone} onChange={handlePhoneChange} placeholder="+1234567890 (include country code)" />
         </div>
-        <Btn onClick={saveContacts} className="w-full">💾 Save Contacts</Btn>
+        <p role="status">{contactStatus}</p>
+        <Btn disabled={['Loading…','Saving…'].includes(contactStatus) || contactStatus.startsWith('Unable to load')} onClick={saveContacts} className="w-full">💾 Save Contacts</Btn>
       </NotifSection>
 
       {/* Test */}
@@ -829,12 +842,12 @@ function MedTracker() {
   const [meds, setMeds] = useState([]); const [schedule, setSchedule] = useState([]); const [adherence, setAdherence] = useState(null); const [tab, setTab] = useState('today'); const [showAdd, setShowAdd] = useState(false); const [exporting, setExporting] = useState(false)
   const [form, setForm] = useState({ name: '', dosage: '', frequency: 'once_daily', times: ['08:00'], notes: '' })
   const U = (k, v) => setForm(f => ({ ...f, [k]: v }))
-  const load = () => Promise.all([API.getMedications('demo_user'), API.getSchedule('demo_user'), API.getAdherence('demo_user', 30)]).then(([m, s, a]) => { setMeds(m); setSchedule(s); setAdherence(a) })
+  const load = () => Promise.all([API.getMedications('owner'), API.getSchedule('owner'), API.getAdherence('owner', 30)]).then(([m, s, a]) => { setMeds(m); setSchedule(s); setAdherence(a) })
   useEffect(() => { load() }, [])
-  const addMed = async () => { if (!form.name.trim()) return; await API.addMedication({ ...form, user_id: 'demo_user' }); setShowAdd(false); load() }
-  const logD = async (mid, status) => { await API.logDose(mid, { user_id: 'demo_user', status }); load() }
+  const addMed = async () => { if (!form.name.trim()) return; await API.addMedication({ ...form, user_id: 'owner' }); setShowAdd(false); load() }
+  const logD = async (mid, status) => { await API.logDose(mid, { user_id: 'owner', status }); load() }
   const delMed = async id => { if (!confirm('Remove?')) return; await API.deleteMedication(id); load() }
-  const exportPdf = async () => { setExporting(true); try { dlBlob(await API.exportAdherence('demo_user'), 'adherence-report.pdf') } catch { alert('Error: pip install reportlab') } finally { setExporting(false) } }
+  const exportPdf = async () => { setExporting(true); try { dlBlob(await API.exportAdherence('owner'), 'adherence-report.pdf') } catch { alert('Error: pip install reportlab') } finally { setExporting(false) } }
   const overall = adherence?.overall_adherence ?? 0
   const barC = overall >= 80 ? 'bg-emerald-500' : overall >= 50 ? 'bg-amber-500' : 'bg-red-500'
   return (

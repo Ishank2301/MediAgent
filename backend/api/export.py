@@ -27,7 +27,7 @@ def export_session_pdf(session_id: str):
 
 
 @router.get("/export/adherence")
-def export_adherence_pdf(user_id: str = "demo_user", days: int = 30):
+def export_adherence_pdf(user_id: str = "owner", days: int = 30):
     """Export a medication adherence report as PDF."""
     try:
         stats = get_adherence_stats(user_id, days)

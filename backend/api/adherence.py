@@ -11,7 +11,7 @@ router = APIRouter()
 
 
 class MedicationCreate(BaseModel):
-    user_id: str = "demo_user"
+    user_id: str = "owner"
     name: str
     dosage: str = ""
     frequency: str = "once_daily"
@@ -32,14 +32,14 @@ class MedicationUpdate(BaseModel):
 
 
 class DoseLogCreate(BaseModel):
-    user_id: str = "demo_user"
+    user_id: str = "owner"
     status: str = "taken"
     scheduled_for: Optional[str] = None
     notes: str = ""
 
 
 @router.get("/medications")
-def list_medications(user_id: str = "demo_user", active_only: bool = True):
+def list_medications(user_id: str = "owner", active_only: bool = True):
     return get_medications(user_id, active_only)
 
 
@@ -74,15 +74,15 @@ def record_dose(med_id: str, req: DoseLogCreate):
 
 
 @router.get("/adherence")
-def adherence(user_id: str = "demo_user", days: int = 30):
+def adherence(user_id: str = "owner", days: int = 30):
     return get_adherence_stats(user_id, days)
 
 
 @router.get("/schedule")
-def todays_schedule(user_id: str = "demo_user"):
+def todays_schedule(user_id: str = "owner"):
     return get_todays_schedule(user_id)
 
 
 @router.get("/dose-logs")
-def dose_logs(user_id: str = "demo_user", days: int = 7):
+def dose_logs(user_id: str = "owner", days: int = 7):
     return get_dose_logs(user_id, days)

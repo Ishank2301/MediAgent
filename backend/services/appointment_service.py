@@ -3,11 +3,11 @@ Appointment Service — manages doctor appointments with reminders.
 """
 import uuid
 from datetime import datetime, timedelta
-from sqlalchemy import Column, String, Text, DateTime, Boolean, create_engine
+from sqlalchemy import Column, String, Text, DateTime, Boolean
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = "sqlite:///./mediagent.db"
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+from backend.storage import engine
+
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
 
@@ -15,7 +15,7 @@ Base = declarative_base()
 class Appointment(Base):
     __tablename__ = "appointments"
     id            = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id       = Column(String, index=True, default="demo_user")
+    user_id       = Column(String, index=True, default="owner")
     title         = Column(String, nullable=False)          # e.g. "Cardiology Checkup"
     doctor_name   = Column(String, default="")
     clinic        = Column(String, default="")

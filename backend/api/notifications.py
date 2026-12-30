@@ -42,7 +42,7 @@ class TestNotifRequest(BaseModel):
 
 
 class MedReminderRequest(BaseModel):
-    user_id:  str = "demo_user"
+    user_id:  str = "owner"
     channels: List[str] = ["email"]
     email:    Optional[str] = None
     phone:    Optional[str] = None
@@ -57,7 +57,7 @@ class MedReminderRequest(BaseModel):
 
 
 class AdherenceReportRequest(BaseModel):
-    user_id:     str = "demo_user"
+    user_id:     str = "owner"
     channels:    List[str] = ["email"]
     email:       Optional[str] = None
     phone:       Optional[str] = None

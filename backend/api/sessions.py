@@ -35,7 +35,7 @@ router = APIRouter()
 class NewSessionRequest(BaseModel):
     mode: str = "general"
     title: str = "New Chat"
-    user_id: str = "demo_user"
+    user_id: str = "owner"
 
     @field_validator("mode")
     @classmethod
@@ -88,7 +88,7 @@ class RenameRequest(BaseModel):
 
 
 @router.get("/sessions")
-def list_sessions(user_id: str = "demo_user"):
+def list_sessions(user_id: str = "owner"):
     try:
         return get_sessions(user_id)
     except Exception as e:

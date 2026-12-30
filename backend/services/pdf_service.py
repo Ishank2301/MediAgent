@@ -83,7 +83,7 @@ def generate_session_report(session: dict) -> bytes:
     created = session.get("created_at", "")[:10] if session.get("created_at") else datetime.now().strftime("%Y-%m-%d")
     meta_data = [
         ["Mode", mode, "Date", created],
-        ["Messages", str(len(session.get("messages", []))), "User", session.get("user_id", "demo_user")],
+        ["Messages", str(len(session.get("messages", []))), "User", session.get("user_id", "owner")],
     ]
     meta_table = Table(meta_data, colWidths=[1.1*inch, 2.1*inch, 1.1*inch, 2.1*inch])
     meta_table.setStyle(TableStyle([
