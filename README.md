@@ -10,7 +10,7 @@ For a separate hosted API, run `python prepare_api.py ../new-clean-release` with
 
 To serve the built client and API together, run `npm ci` and `npm run build` in `frontend/` without a custom API URL, then set `SERVE_CLIENT=1` for the Python process. Check authentication, CORS and storage across two separate processes with `python test_owner.py`.
 
-Run a dedicated instance and database per owner. Do not use a shared owner key for multiple people. The [legacy preview](https://ishank2301.github.io/MediAgent/) is disconnected and does not represent this server build.
+Run a dedicated instance and database per owner. Do not use a shared owner key for multiple people. The [previous address](https://ishank2301.github.io/MediAgent/) now redirects to the protected client. The preview API uses a separate database and owner key.
 
 Use Python 3.11, install `python -m pip install -r requirements.txt` and copy `.env.example` to `.env`. Generate a unique key with `python -c "import secrets; print(secrets.token_urlsafe(48))"` in your own terminal. Store it only in the server secret manager as `MEDIAGENT_OWNER_KEY`. Never put this key in a client bundle. Supply it at unlock over HTTPS. Reloading or locking clears it.
 
