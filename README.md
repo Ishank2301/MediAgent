@@ -1,10 +1,19 @@
 # MediAgent
 
-**[Live demo](https://medi-agent-95fg.vercel.app/) · [API health](https://ishank-mediagent-api.vercel.app/health)**
+**[Live Demo](https://medi-agent-95fg.vercel.app/) · [API health](https://ishank-mediagent-api.vercel.app/health)**
 
 The hosted React client uses a separate FastAPI service and a fresh Neon PostgreSQL database. An owner key is required. Use fictional data only. The serverless deployment does not run scheduled reminders. AI calls require a server-side Gemini key.
 
 For a separate hosted API, run `python prepare_api.py ../new-clean-release` with an unused destination. Deploy that directory as FastAPI with `DATABASE_URL`, `MEDIAGENT_OWNER_KEY` and `FRONTEND_ORIGINS` set on the server. Build the client with `VITE_API_BASE_URL` set to the API origin plus `/api`.
+
+## Next-stage engineering plan
+
+[Engineering roadmap](ROADMAP.md) · Planned work and release checks
+
+1. **Harden** — Prevent false reminder confirmations and isolate each owner’s records.
+2. **Deliver** — Separate API release, storage migration and scheduling.
+3. **Measure** — Track operational health and evaluate model failures using fictional cases.
+4. **Expand** — Give the owner a delivery history and opt-in controls.
 
 ## Private single-owner deployment
 
@@ -18,7 +27,7 @@ Set `DATABASE_URL` to an empty private PostgreSQL database with TLS or a SQLite 
 
 In `frontend/`, run `npm ci` and `npm run build`. Set the build variable `VITE_API_BASE_URL` to the HTTPS server URL ending in `/api`. For development, `npm run dev` proxies to port 8000. Use distinct keys and databases for production, preview and development. Use fictional records only. SMTP and Twilio are optional.
 
-Full-stack AI medical assistant with persistent chat, symptom triage, drug interaction checks, appointment reminders, medication adherence tracking, PDF export, and file analysis.
+The codebase includes modules for chat, appointments, medication tracking, PDF exports and experimental assistance. Availability depends on the runtime and configured providers. None of these modules establish clinical validation.
 
 > Disclaimer: MediAgent is for informational and educational use only. It does not provide medical advice, diagnosis, or treatment. Always consult a qualified healthcare professional.
 
@@ -41,64 +50,12 @@ MediAgent/
   .env.example              Environment variable template
 ```
 
-## Local Setup
+## Local checks and optional services
 
-If upgrading an existing checkout, make a private backup of the local SQLite file before pulling updates. Never commit the database, credentials or exported records.
+If upgrading an existing checkout, make a private backup of its SQLite file before changing it. Do not attach that database to a new deployment. The local API defaults to `mediagent.db` when `DATABASE_URL` is omitted. Keep server credentials in the private environment described above and use an ASCII owner key of at least 40 characters.
 
-```bash
-pip install -r requirements.txt
-copy .env.example .env
-```
+Run `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-access-log` at the repository root. In another terminal, run `npm ci` and `npm run dev` inside `frontend/`. Open [the local client](http://localhost:5173). Set the local origin in `FRONTEND_ORIGINS` if it differs from the default.
 
-Add your Gemini key to `.env`:
+`GET /health` reports database access and whether a Gemini key is configured. Verify any authorized provider separately using fictional inputs. The default model ID in `backend/services/llm_service.py` is `gemini-2.5-flash`. Override `GEMINI_MODEL` only with a model available to your account.
 
-```env
-GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=gemini-2.5-flash
-```
-
-Start the backend:
-
-```bash
-uvicorn backend.main:app --reload --port 8000
-```
-
-Start the frontend:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open `http://localhost:5173`.
-
-## Hosting the full application
-
-Keep the API private until access control and separate per-user storage are configured. Use a persistent volume and restrict the allowed frontend origins.
-
-1. Deploy `frontend/` to Vercel or Netlify.
-   - Build command: `npm run build`
-   - Output directory: `dist`
-   - Env: `VITE_API_BASE_URL=https://your-backend-url/api`
-
-2. Deploy the backend to Render, Railway, or Koyeb as a Python web service.
-   - Root directory: repository root
-   - Build command: `pip install -r requirements.txt`
-   - Start command: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
-   - Env:
-     - `GEMINI_API_KEY=...`
-     - `GEMINI_MODEL=gemini-2.5-flash`
-     - `FRONTEND_ORIGINS=https://your-frontend-url`
-
-3. Database note:
-   - The app uses local SQLite (`mediagent.db`). Free hosts often have ephemeral disks, so chat history can reset after redeploys or restarts.
-   - For real persistent deployment, move the DB to a free managed Postgres service later.
-
-## Gemini Notes
-
-The app uses Google Gemini through the Gemini API. `gemini-2.5-flash` is the default because it is fast, capable, and suitable for chat-style medical guidance. For even faster but lighter answers, set:
-
-```env
-GEMINI_MODEL=gemini-2.5-flash-lite
-```
+For a long-running Render or Railway deployment, install `requirements.txt` and run `python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT --no-access-log` with the same owner key, exact frontend origins and a dedicated TLS PostgreSQL connection for that environment. Use one process while scheduling is embedded in the API. Keep messaging providers disconnected during tests. The Vercel runtime skips scheduler startup.
