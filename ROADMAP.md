@@ -10,11 +10,13 @@ The tasks below are proposed work. Complete each phase’s checks before expandi
 
 Prevent false reminder confirmations and isolate each owner’s records.
 
-- [ ] In `backend/scheduler.py`, check delivery results before marking a reminder sent. Record separate channel outcomes for missing destinations, disabled providers and delivery failures. Replace appointment titles and raw exception messages in logs with safe error categories.
-- [ ] Require a unique reminder identity per appointment, channel and scheduled occurrence. Recheck cancellation immediately before dispatch. Quarantine uncertain delivery outcomes for reconciliation before retry.
+- [x] In `backend/scheduler.py`, check delivery results before marking a reminder sent. Record separate channel outcomes for missing destinations, disabled providers and delivery failures. Replace appointment titles and raw exception messages in logs with safe error categories.
+- [x] Require a unique reminder identity per appointment, channel and scheduled occurrence. Recheck cancellation immediately before dispatch. Quarantine uncertain delivery outcomes for reconciliation before retry.
 - [ ] Review historical repository exposure with the data owner. Preserve private backups, document retention and verify `prepare_api.py` exports only the intended source files. Never copy old databases or test records into a release.
 
 **Acceptance check** — With provider calls isolated, cancelled appointments generate no send attempts. Missing credentials produce a disabled status, a failed delivery remains unsent and a successful event cannot be delivered twice in a replay.
+
+**Verified in Phase 1** — Offline delivery replay, cancellation, unavailable providers, ambiguous failures, release allowlist and owner isolation passed. The remaining history review requires the data owner.
 
 ## Phase 2 · Production infrastructure and CI/CD
 

@@ -31,19 +31,14 @@ def start_scheduler(app=None):
     # ── Job 1: Appointment reminders every hour ───────────────────────────────
     def check_appointment_reminders():
         try:
-            from backend.services.appointment_service import get_due_reminders, mark_reminder_sent
-            from backend.services.email_service import send_appointment_reminder
-            from backend.services.whatsapp_service import send_appointment_whatsapp
-            due = get_due_reminders(hours_ahead=24)
-            for apt in due:
-                if apt.get("email"):
-                    send_appointment_reminder(apt["email"], apt)
-                if apt.get("phone"):
-                    send_appointment_whatsapp(apt["phone"], apt)
-                mark_reminder_sent(apt["id"])
-                logger.info(f"Appointment reminder sent: {apt['title']}")
-        except Exception as e:
-            logger.error(f"Appointment reminder job error: {e}")
+            from backend.services.appointment_service import get_due_reminders
+            from backend.services.reminders import dispatch
+            for apt in get_due_reminders(hours_ahead=24):
+                results = dispatch(apt["id"], expected=apt["scheduled_at"])
+                for channel, result in results.items():
+                    logger.info("Reminder channel=%s status=%s", channel, result["status"])
+        except Exception as exc:
+            logger.error("Reminder check failed type=%s", type(exc).__name__)
 
     # ── Job 2: Daily medication reminders at 7:00 AM UTC ─────────────────────
     def send_daily_med_reminders():
@@ -70,9 +65,9 @@ def start_scheduler(app=None):
                 send_medication_reminder(email, pending)
             if phone:
                 send_medication_whatsapp(phone, pending)
-            logger.info(f"Daily med reminders sent: {len(pending)} medications")
+            logger.info("Daily medication processing completed")
         except Exception as e:
-            logger.error(f"Daily med reminder job error: {e}")
+            logger.error(f"Daily med reminder job failed ({type(e).__name__})")
 
     # ── Job 3: Weekly adherence report every Monday 8 AM UTC ─────────────────
     def send_weekly_report():
@@ -100,9 +95,9 @@ def start_scheduler(app=None):
                 send_weekly_adherence_report(email, stats, pdf_bytes)
             if phone:
                 send_weekly_summary_whatsapp(phone, stats)
-            logger.info("Weekly adherence report sent")
+            logger.info("Weekly report processing completed")
         except Exception as e:
-            logger.error(f"Weekly report job error: {e}")
+            logger.error(f"Weekly report job failed ({type(e).__name__})")
 
     # ── Register jobs ─────────────────────────────────────────────────────────
     scheduler.add_job(check_appointment_reminders, "interval", hours=1,

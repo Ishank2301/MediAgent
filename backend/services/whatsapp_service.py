@@ -19,7 +19,7 @@ TWILIO_SID    = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
 TWILIO_TOKEN  = os.getenv("TWILIO_AUTH_TOKEN",  "").strip()
 TWILIO_FROM   = os.getenv("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886").strip()
 
-MAX_RETRIES   = 2
+MAX_RETRIES = 1  # An ambiguous delivery must be reconciled before retry.
 RETRY_DELAY   = 2
 WA_CHAR_LIMIT = 1600   # Twilio WhatsApp max message length
 
@@ -84,7 +84,7 @@ def send_whatsapp(to: str, message: str) -> dict:
             data = resp.json()
 
             if resp.status_code in (200, 201):
-                log.info("WhatsApp sent to %s (SID: %s)", to, data.get("sid", ""))
+                log.info("Provider accepted delivery")
                 return {"success": True, "message": f"WhatsApp delivered to {to}", "sid": data.get("sid")}
 
             # Handle Twilio errors
@@ -106,7 +106,7 @@ def send_whatsapp(to: str, message: str) -> dict:
             if resp.status_code == 401:
                 return {"success": False, "message": friendly[20003]}
             if resp.status_code >= 500:
-                log.warning("Twilio server error attempt %d: %s", attempt, err)
+                log.warning("Provider attempt failed")
             else:
                 return {"success": False, "message": err_msg, "code": code}
 
@@ -115,12 +115,12 @@ def send_whatsapp(to: str, message: str) -> dict:
         except req.exceptions.ConnectionError:
             err = "Cannot reach Twilio API — check internet connection"
         except Exception as e:
-            return {"success": False, "message": f"Unexpected error: {e}"}
+            return {"success": False, "uncertain": True, "message": "Delivery could not be confirmed"}
 
         if attempt < MAX_RETRIES:
             time.sleep(RETRY_DELAY)
 
-    return {"success": False, "message": err}
+    return {"success": False, "uncertain": True, "message": "Delivery could not be confirmed"}
 
 
 # ── Message templates ─────────────────────────────────────────────────────────

@@ -5,10 +5,9 @@ from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 from backend.services.appointment_service import (
     create_appointment, get_appointments, get_appointment,
-    update_appointment, delete_appointment, get_due_reminders, mark_reminder_sent,
+    update_appointment, delete_appointment, get_due_reminders,
 )
-from backend.services.email_service import send_appointment_reminder
-from backend.services.whatsapp_service import send_appointment_whatsapp
+from backend.services.reminders import dispatch
 
 router = APIRouter()
 
@@ -105,35 +104,14 @@ def send_reminder(apt_id: str, req: SendReminderRequest):
     if not apt:
         raise HTTPException(404, "Appointment not found")
 
-    results = {}
-
-    if "email" in req.channels:
-        if not apt.get("email"):
-            results["email"] = {"success": False, "message": "No email on file for this appointment"}
-        else:
-            results["email"] = send_appointment_reminder(apt["email"], apt)
-
-    if "whatsapp" in req.channels:
-        if not apt.get("phone"):
-            results["whatsapp"] = {"success": False, "message": "No phone on file for this appointment"}
-        else:
-            results["whatsapp"] = send_appointment_whatsapp(apt["phone"], apt)
-
-    mark_reminder_sent(apt_id)
+    results = dispatch(apt_id, req.channels, apt["scheduled_at"])
+    if not results:
+        raise HTTPException(422, "Select an available reminder channel")
     return {"appointment_id": apt_id, "results": results}
 
 
 @router.post("/appointments/remind/auto")
 def auto_remind(hours_ahead: int = 24):
-    """Send reminders for all appointments due within N hours (call from scheduler)."""
-    due = get_due_reminders(hours_ahead)
-    sent = []
-    for apt in due:
-        result = {}
-        if apt.get("email"):
-            result["email"] = send_appointment_reminder(apt["email"], apt)
-        if apt.get("phone"):
-            result["whatsapp"] = send_appointment_whatsapp(apt["phone"], apt)
-        mark_reminder_sent(apt["id"])
-        sent.append({"appointment_id": apt["id"], "title": apt["title"], "results": result})
-    return {"processed": len(sent), "appointments": sent}
+    rows = [{"appointment_id": a["id"], "results": dispatch(a["id"], expected=a["scheduled_at"])}
+            for a in get_due_reminders(hours_ahead)]
+    return {"processed": len(rows), "appointments": rows}

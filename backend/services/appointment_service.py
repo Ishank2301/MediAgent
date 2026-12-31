@@ -30,6 +30,15 @@ class Appointment(Base):
     created_at    = Column(DateTime, default=datetime.utcnow)
 
 
+class ReminderDelivery(Base):
+    __tablename__ = "reminder_delivery"
+    appointment_id = Column(String, primary_key=True)
+    channel = Column(String, primary_key=True)
+    occurrence = Column(DateTime, primary_key=True)
+    outcome = Column(String, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 Base.metadata.create_all(bind=engine)
 
 
@@ -75,6 +84,8 @@ def update_appointment(apt_id: str, **kwargs) -> dict | None:
     for k, v in kwargs.items():
         if k == "scheduled_at" and isinstance(v, str):
             v = datetime.fromisoformat(v)
+        if k == "scheduled_at" and a.scheduled_at != v:
+            a.reminder_sent = False
         if hasattr(a, k): setattr(a, k, v)
     db.commit(); db.refresh(a)
     result = _to_dict(a); db.close(); return result
@@ -100,13 +111,6 @@ def get_due_reminders(hours_ahead: int = 24) -> list:
             .all())
     result = [_to_dict(a) for a in apts]
     db.close(); return result
-
-
-def mark_reminder_sent(apt_id: str):
-    db = SessionLocal()
-    a = db.query(Appointment).filter(Appointment.id == apt_id).first()
-    if a: a.reminder_sent = True; db.commit()
-    db.close()
 
 
 def _to_dict(a: Appointment) -> dict:

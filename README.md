@@ -59,3 +59,10 @@ Run `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-access
 `GET /health` reports database access and whether a Gemini key is configured. Verify any authorized provider separately using fictional inputs. The default model ID in `backend/services/llm_service.py` is `gemini-2.5-flash`. Override `GEMINI_MODEL` only with a model available to your account.
 
 For a long-running Render or Railway deployment, install `requirements.txt` and run `python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT --no-access-log` with the same owner key, exact frontend origins and a dedicated TLS PostgreSQL connection for that environment. Use one process while scheduling is embedded in the API. Keep messaging providers disconnected during tests. The Vercel runtime skips scheduler startup.
+
+
+## Appointment delivery and retention
+
+The appointment ledger stores a status per channel and scheduled occurrence. Missing destinations and disabled providers remain unsent. A provider acceptance marks the appointment sent. Failed or uncertain attempts are withheld from automatic retries. Reconcile them against provider records before any manual recovery. Run `python test_reminder_delivery.py` with the backend dependencies to exercise the ledger without deliveries.
+
+Deploy only the allowlisted output of `prepare_api.py` from an empty release directory. Keep historical databases offline with access restricted to the data owner. Cancelled rows and delivery evidence remain in storage until owner-approved deletion. Review older repository history with the data owner before agreeing a retention period or coordinated cleanup. Do not put historical records in a preview or test database.

@@ -24,7 +24,7 @@ SMTP_USER    = os.getenv("SMTP_USER", "").strip()
 SMTP_PASS    = os.getenv("SMTP_PASS", "").strip()
 SMTP_FROM    = os.getenv("SMTP_FROM", f"MediAgent <{SMTP_USER}>") if SMTP_USER else "MediAgent"
 
-MAX_RETRIES  = 2
+MAX_RETRIES = 1  # An ambiguous delivery must be reconciled before retry.
 RETRY_DELAY  = 2   # seconds
 
 # Brand colors
@@ -148,7 +148,7 @@ def send_email(to: str, subject: str, html_body: str,
                 srv.login(SMTP_USER, SMTP_PASS)
                 srv.sendmail(SMTP_FROM, [to], msg.as_bytes())
 
-            log.info("Email sent to %s (attempt %d)", to, attempt)
+            log.info("Provider accepted delivery")
             return {"success": True, "message": f"Email delivered to {to}"}
 
         except smtplib.SMTPAuthenticationError:
@@ -164,11 +164,11 @@ def send_email(to: str, subject: str, html_body: str,
         except Exception as e:
             err = f"Unexpected error: {e}"
 
-        log.warning("Email attempt %d/%d failed: %s", attempt, MAX_RETRIES, err)
+        log.warning("Provider attempt failed")
         if attempt < MAX_RETRIES:
             time.sleep(RETRY_DELAY)
 
-    return {"success": False, "message": err}
+    return {"success": False, "uncertain": True, "message": "Delivery could not be confirmed"}
 
 
 # ── Templates ─────────────────────────────────────────────────────────────────
