@@ -1,0 +1,15 @@
+**
+!backend/
+!backend/**/*.py
+!backend/*.py
+!requirements-hosted.txt
+!frontend/
+!frontend/src/
+!frontend/src/**
+!frontend/*.js
+!frontend/package*.json
+!frontend/index.html
+**/.env*
+**/*.db*
+**/*.pem
+**/*.key

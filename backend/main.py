@@ -36,16 +36,6 @@ from backend.api.sessions import router as sessions_router
 async def lifespan(app: FastAPI):
     log.info("MediAgent starting")
 
-    scheduler = None
-    try:
-        from backend.scheduler import start_scheduler
-
-        if not os.getenv("VERCEL"):
-            scheduler = start_scheduler()
-            log.info("Scheduler started")
-    except Exception as e:
-        log.warning("Scheduler not started: %s", e)
-
     try:
         from backend.services.llm_service import get_provider_info
 
@@ -61,13 +51,6 @@ async def lifespan(app: FastAPI):
         log.warning("Could not read LLM provider info: %s", e)
 
     yield
-
-    if scheduler:
-        try:
-            scheduler.shutdown(wait=False)
-            log.info("Scheduler stopped")
-        except Exception:
-            pass
 
     log.info("MediAgent shutting down")
 

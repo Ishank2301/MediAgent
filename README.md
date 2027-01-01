@@ -66,3 +66,9 @@ For a long-running Render or Railway deployment, install `requirements.txt` and 
 The appointment ledger stores a status per channel and scheduled occurrence. Missing destinations and disabled providers remain unsent. A provider acceptance marks the appointment sent. Failed or uncertain attempts are withheld from automatic retries. Reconcile them against provider records before any manual recovery. Run `python test_reminder_delivery.py` with the backend dependencies to exercise the ledger without deliveries.
 
 Deploy only the allowlisted output of `prepare_api.py` from an empty release directory. Keep historical databases offline with access restricted to the data owner. Cancelled rows and delivery evidence remain in storage until owner-approved deletion. Review older repository history with the data owner before agreeing a retention period or coordinated cleanup. Do not put historical records in a preview or test database.
+
+## Containers and release checks
+
+Set a fresh hexadecimal PG_TEST_PASSWORD and MEDIAGENT_OWNER_KEY (at least 40 characters). Use `docker compose up --build --wait` for PostgreSQL, the API and the Vite client. Open http://127.0.0.1:5173. Use only fictional records. Never mount the historical database.
+
+The API no longer starts scheduled work. The dispatch profile is excluded by default. A single persistent worker runs `python -m backend.worker` only after explicit delivery review and ENABLE_DISPATCH=approved. Leave it disabled during tests and rollbacks. Never launch workers on Vercel. Deploy the API from prepare_api.py, check the assigned FRONTEND_ORIGINS, then publish clients with their environment-specific VITE_API_BASE_URL. Retain separate keys and databases. Restore the previous API and clients together after checking cancelled appointment state.

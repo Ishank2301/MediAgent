@@ -34,6 +34,8 @@ def run_phase(phase):
     assert client.get("/api/contacts").json() == info
     visits = client.get("/api/appointments").json()
     assert len(visits) == 1 and visits[0]["title"] == "Persistence test"
+    if phase == "cancelled":
+        assert visits[0]["status"] == "cancelled"
     if phase == "read":
         assert client.delete("/api/appointments/" + visits[0]["id"]).status_code == 200
 
@@ -44,10 +46,18 @@ if __name__ == "__main__":
             env=dict(os.environ, DATABASE_URL="sqlite:///"+Path(tmp,"test.db").as_posix(),
                      MEDIAGENT_OWNER_KEY=secrets.token_urlsafe(48),
                      FRONTEND_ORIGINS="https://client.example.org", GEMINI_API_KEY="")
-            for phase in ("write","read"):
+            if os.getenv("MEDIAGENT_TEST_URL"):
+                from urllib.parse import urlsplit
+                url = urlsplit(os.environ["MEDIAGENT_TEST_URL"])
+                assert url.hostname == "127.0.0.1" and url.path == "/ci"
+                env["DATABASE_URL"] = url.geturl()
+            for phase in ("write","read","cancelled"):
                 subprocess.run([sys.executable,__file__,phase],check=True,env=env)
         print("PASS owner gate, CORS, storage, input validation and process restart")
-    elif sys.argv[1] in ("write","read") and os.environ.get("DATABASE_URL","").endswith("/test.db"):
+    elif sys.argv[1] in ("write","read","cancelled") and (
+        os.environ.get("DATABASE_URL","").endswith("/test.db") or
+        os.environ.get("DATABASE_URL") == os.environ.get("MEDIAGENT_TEST_URL", "never")
+    ):
         run_phase(sys.argv[1])
     else:
         raise SystemExit("Run python test_owner.py")

@@ -22,11 +22,13 @@ Prevent false reminder confirmations and isolate each owner’s records.
 
 Separate API release, storage migration and scheduling.
 
-- [ ] Add multi-stage builds for Vite assets and Python wheels. Run the API as a non-root user. Add Docker Compose services for PostgreSQL, API, frontend and a disabled-by-default scheduler worker. Move scheduled work out of web startup before enabling replicas.
-- [ ] Add GitHub Actions for Ruff, `python test_owner.py`, frontend lint and production builds, plus isolated PostgreSQL tests. Check the root and `frontend/` build paths, CORS preflight and rejection of incorrect owner keys.
+- [x] Add multi-stage builds for Vite assets and Python wheels. Run the API as a non-root user. Add Docker Compose services for PostgreSQL, API, frontend and a disabled-by-default scheduler worker. Move scheduled work out of web startup before enabling replicas.
+- [x] Add GitHub Actions for Ruff, `python test_owner.py`, frontend lint and production builds, plus isolated PostgreSQL tests. Check the root and `frontend/` build paths, CORS preflight and rejection of incorrect owner keys.
 - [ ] Keep Vercel clients on their assigned API origins. Give each environment an isolated database and owner key. Use a persistent Railway worker only after delivery review. Pause dispatch before rolling back API and worker revisions.
 
 **Acceptance check** — Fresh clients can read a cancelled fictional appointment after a restart. A preview key cannot access production. A rollback drill preserves cancellation and delivery state without contacting recipients.
+
+**Phase 2 implementation** — CI covers owner isolation, CORS and cancellation across fresh SQLite and PostgreSQL processes. The worker stays off until delivery review. Storage isolation across all hosting targets requires a separate environment audit.
 
 ## Phase 3 · Observability and benchmarking
 

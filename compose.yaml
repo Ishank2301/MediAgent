@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ci
+      POSTGRES_DB: ci
+      POSTGRES_PASSWORD: ${PG_TEST_PASSWORD:?set PG_TEST_PASSWORD to a disposable hexadecimal password}
+    healthcheck:
+      test: [CMD, pg_isready, -U, ci, -d, ci]
+      interval: 2s
+      retries: 30
+      timeout: 3s
+    volumes: ["medical:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1::5432"]
+  api:
+    build: {context: ., target: api}
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgresql://ci:${PG_TEST_PASSWORD}@db/ci
+      MEDIAGENT_OWNER_KEY: ${MEDIAGENT_OWNER_KEY:-}
+      FRONTEND_ORIGINS: http://127.0.0.1:5173
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 4s
+      retries: 20
+      timeout: 3s
+  frontend:
+    build: {context: ., target: frontend}
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["127.0.0.1:5173:80"]
+  worker:
+    profiles: [dispatch]
+    build: {context: ., target: api}
+    depends_on:
+      api: {condition: service_healthy}
+    command: ["python", "-m", "backend.worker"]
+    environment:
+      DATABASE_URL: postgresql://ci:${PG_TEST_PASSWORD}@db/ci
+      ENABLE_DISPATCH: ${ENABLE_DISPATCH:-}
+volumes:
+  medical:
