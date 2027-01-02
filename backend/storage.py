@@ -3,7 +3,18 @@ import os
 from sqlalchemy import Column, Integer, String, create_engine, select
 from sqlalchemy.orm import declarative_base, Session
 
-url = os.environ.get("DATABASE_URL", "sqlite:///./mediagent.db")
+def database_url():
+    """A missing nonproduction binding must never select the production store."""
+    stage = os.environ.get("VERCEL_ENV")
+    if stage and stage != "production":
+        isolated = os.getenv("ISOLATED_DATABASE_URL")
+        if not isolated or isolated == os.getenv("DATABASE_URL"):
+            raise RuntimeError("A separate ISOLATED_DATABASE_URL is required")
+        return isolated
+    return os.getenv("DATABASE_URL", "" if stage else "sqlite:///./mediagent.db")
+
+
+url = database_url()
 if url.startswith("postgres://"):
     url = "postgresql://" + url[len("postgres://"):]
 if url.startswith("postgresql://"):

@@ -72,3 +72,9 @@ Deploy only the allowlisted output of `prepare_api.py` from an empty release dir
 Set a fresh hexadecimal PG_TEST_PASSWORD and MEDIAGENT_OWNER_KEY (at least 40 characters). Use `docker compose up --build --wait` for PostgreSQL, the API and the Vite client. Open http://127.0.0.1:5173. Use only fictional records. Never mount the historical database.
 
 The API no longer starts scheduled work. The dispatch profile is excluded by default. A single persistent worker runs `python -m backend.worker` only after explicit delivery review and ENABLE_DISPATCH=approved. Leave it disabled during tests and rollbacks. Never launch workers on Vercel. Deploy the API from prepare_api.py, check the assigned FRONTEND_ORIGINS, then publish clients with their environment-specific VITE_API_BASE_URL. Retain separate keys and databases. Restore the previous API and clients together after checking cancelled appointment state.
+
+## Environment isolation
+
+Production uses DATABASE_URL. For the API project, Vercel preview and development require a distinct ISOLATED_DATABASE_URL and a stage-specific owner key. If this binding is absent or identical to production, startup fails. Keep the original shared integration restricted to trusted builds until its connection is scoped only to production. Never expose server variables to a browser build. For rollback, keep each stage on a revision that enforces this same isolation policy.
+
+The dedicated sandbox runs as a separate Vercel project with its own database, preview-only key and restricted frontend CORS origins. Keep scheduling disabled on web replicas.

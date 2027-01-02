@@ -25,6 +25,7 @@ jobs:
       - run: pip install -r requirements-hosted.txt
       - run: python test_owner.py
       - run: python test_reminder_delivery.py
+      - run: python -m unittest test_stages
       - run: python prepare_api.py "$RUNNER_TEMP/release"
       - uses: actions/setup-node@v4
         with:
